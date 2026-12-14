@@ -1,0 +1,44 @@
+name: TEST lez_core lgx for ChunkTech test copies (not a release)
+
+# Builds lez_core from upstream main (with c4a403d, "let every account mention authorize") as a
+# Basecamp .lgx, only to test ChunkTech's LEZ Wallet path on a test copy until Logos releases a
+# lez_core with the fix. The package stays in this run's artifacts; it is never published.
+on:
+  push:
+    branches: [chunktech-test-build]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    name: lez_core TEST lgx (darwin-arm64)
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Has the mention-authorizes fix
+        run: |
+          git merge-base --is-ancestor c4a403de2e8a9eb5b02e51890090b636740956d3 HEAD
+          grep -n "mention.authorizes = true" src/lez_core_module.cpp
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://cache.nix.logos.co/public
+            extra-trusted-public-keys = public:l4HrXgL4nw246+LBh2SOJyhz64BoGegOYLheT/iIAPU=
+      - name: Build the portable lgx
+        run: nix build '.#lgx-portable' -o result-portable -L
+      - name: Name it as a test build
+        run: |
+          mkdir -p out
+          for f in result-portable/*.lgx; do
+            base=$(basename "$f" .lgx)
+            cp "$f" "out/${base}-TEST-${GITHUB_SHA::7}.lgx"
+          done
+          (cd out && shasum -a 256 *.lgx | tee SHA256SUMS)
+          tar xzOf out/*.lgx manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["name"], m["version"], m["description"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lez_core-TEST-darwin-arm64
+          path: out/
+          retention-days: 14

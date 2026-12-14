@@ -2,7 +2,7 @@
   "name": "lez_core",
   "display_name": "LEZ Core Module",
   "version": "0.8.1",
-  "description": "Logos Execution Zone Core Module for Logos Core",
+  "description": "TEST BUILD for ChunkTech test copies only (upstream main 5abb440, has fix c4a403d). Not a release.",
   "author": "Logos Blockchain Team",
   "type": "core",
   "category": "blockchain",
